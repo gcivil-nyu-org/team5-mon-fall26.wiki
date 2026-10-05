@@ -6,6 +6,12 @@ The team-created context diagram below shows the product actors, user flows, pla
 
 ![TaxiScope NYC high-level context diagram](assets/diagram_context.png)
 
+## Persona Mapping Diagram
+
+The use-case diagram below maps the project personas to the interactions planned for TaxiScope NYC.
+
+![TaxiScope NYC persona and use-case diagram](assets/diagram_persona.png)
+
 ## Epic-to-Persona Mapping
 
 | Epic | Personas | What they use the epic for |
