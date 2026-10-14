@@ -26,5 +26,6 @@ The system has two actors:
 
 ## Pages
 
-- [High Level Analysis](High-Level-Analysis): use-case diagram and epic-to-actor mapping.
-- [High Level Design](High-Level-Design): sequence diagrams and deployment for Epic 1
+- [High Level Analysis](High-Level-Analysis): use-case diagram and epic-to-actor mapping
+- [High Level Design](High-Level-Design): design for Epic 1 (Explore Zone Demand & Fares), with sequence and deployment diagrams
+- [Definition of Done](Definition-of-Done): the quality bar every user story must meet
