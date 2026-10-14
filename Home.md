@@ -27,3 +27,4 @@ The system has two actors:
 ## Pages
 
 - [High Level Analysis](High-Level-Analysis): use-case diagram and epic-to-actor mapping.
+- [High Level Design](High-Level-Design): sequence diagrams and deployment for Epic 1
