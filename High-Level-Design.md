@@ -47,34 +47,36 @@ Each screen element calls one backend service, and each service reads one table:
 
 | Frontend piece | Backend service | Table read |
 |---|---|---|
-| Zone map | Zone service (`GET /api/zones`) | `zone` |
-| Heatmap, fare range, duration panels | Stats service (`/heatmap`, `/fares`) | `zone_hour_stats` |
-| Day and hour filters | Stats service (`/fares` with day and hour) | `zone_hour_stats` |
-| Trip summary and best/worst windows | Route service (`/api/routes`) and Stats service (`/windows`) | `route_hour_stats`, `zone_hour_stats` |
+| Zone map | Zone service (`GET /api/zones?day=&hour=`) | `zone`, `zone_hour_stats` |
+| Heatmap panel | Stats service (`GET /api/zones/:id/heatmap`) | `zone_hour_stats` |
+| Fare range and duration panels | Route service (`GET /api/routes`) | `route_hour_stats` (pickup and destination), `zone_hour_stats` (pickup only) |
+| Day and hour filters | Re-call the Zone service and the Route service with the new day and hour | same as above |
+| Trip summary and best/worst windows | Route service (`/api/routes`, `/api/routes/windows`) | `route_hour_stats`, `zone_hour_stats` |
 
 ## 5. Key design decision: precompute, don't query raw trips
 
 Raw TLC files hold millions of trips per month. Querying them on every click would make the map lag. Instead, the pipeline aggregates once per data import, and the API only reads small summary tables. Each aggregate row is keyed by zone, day of week, and hour. The same approach works for pickup-to-destination pairs.
 
-Fare ranges are computed after cleaning outliers (zero or negative fares, impossible distances and durations). We recommend showing a typical range (for example, 10th to 90th percentile) alongside the average, so a handful of extreme trips does not distort what riders see. Trip duration is derived from pickup and dropoff timestamps. The data does not contain wait time, so the app reports duration only.
+Fare ranges (minimum, average, maximum) are computed after cleaning outliers (zero or negative fares, impossible distances and durations), so a handful of extreme trips does not distort what riders see. Trip duration is derived from pickup and dropoff timestamps. The data does not contain wait time, so the app reports duration only.
 
 ## 6. Data model (simplified)
 
 | Table | Key columns |
 |---|---|
 | `zone` | `zone_id`, `name`, `borough`, `geometry` (PostGIS polygon) |
-| `zone_hour_stats` | `zone_id`, `day_of_week`, `hour`, `trip_count`, `avg_duration_min`, `fare_min`, `fare_avg`, `fare_max`, plus percentile columns |
-| `route_hour_stats` | `pickup_zone_id`, `dropoff_zone_id`, `day_of_week`, `hour`, `trip_count`, `avg_duration_min`, fare columns |
+| `zone_hour_stats` | `zone_id`, `day_of_week`, `hour`, `trip_count`, `avg_duration_min`, `fare_min`, `fare_avg`, `fare_max` |
+| `route_hour_stats` | `pickup_zone_id`, `dropoff_zone_id`, `day_of_week`, `hour`, `trip_count`, `avg_duration_min`, `fare_min`, `fare_avg`, `fare_max` |
 
 ## 7. API surface (Epic 1)
 
 | Endpoint | Returns |
 |---|---|
-| `GET /api/zones` | All zones as GeoJSON, with an overall demand score for the choropleth |
-| `GET /api/zones/:id/heatmap` | Trip volume and average duration for each hour and day of week |
-| `GET /api/zones/:id/fares?day=&hour=` | Fare range for the zone and time window |
-| `GET /api/zones/:id/windows` | Best and worst travel windows for the zone |
-| `GET /api/routes?from=&to=&day=&hour=` | Trip summary (fare range, duration, pattern) for a pickup and destination pair |
+| `GET /api/zones?day=&hour=` | All zones as GeoJSON (name, borough, shape) with trip volume for the selected day and hour, for the demand map. Defaults to the current day and hour. |
+| `GET /api/zones/:id/heatmap` | A 7 x 24 grid of trip volume and average trip duration for the zone |
+| `GET /api/routes?from=&to=&day=&hour=` | Minimum, average, and maximum fare, typical duration, and trip volume. `to` is optional: with only a pickup zone, it returns stats for all trips from that zone. |
+| `GET /api/routes/windows?from=&to=&day=` | The hours of the selected day ranked by fare and duration, with the best and worst windows |
+
+Every endpoint is public and read-only. When a window has too few trips, the API returns an empty result and the app shows "Not enough data".
 
 ## 8. Sequence diagrams
 
@@ -82,17 +84,19 @@ Fare ranges are computed after cleaning outliers (zero or negative fares, imposs
 
 ![Select a pickup zone](https://github.com/gcivil-nyu-org/team5-mon-fall26/wiki/images/03-seq-select-zone.png)
 
-The map loads once from `/api/zones`. When the rider clicks a zone, the heatmap and the fare range are requested in parallel, so the panels fill in without waiting on each other.
+The map loads from `/api/zones` for the current day and hour. When the rider clicks a zone, the heatmap and the fare range with duration are requested in parallel, so the panels fill in without waiting on each other.
 
 ### 8.2 Change the day or hour filter
 
 ![Change the day or hour filter](https://github.com/gcivil-nyu-org/team5-mon-fall26/wiki/images/04-seq-filter.png)
 
-Changing a filter re-requests only the fare and duration numbers for the selected zone. If a window has too few trips, the rider sees a clear message instead of a misleading number.
+Changing the day or hour refreshes the map colors and the fare and duration numbers together. The heatmap does not change, because it already covers every day and hour. If a window has too few trips, the rider sees "Not enough data" instead of a misleading number.
 
 ### 8.3 View the trip summary and best/worst windows for a pickup and destination pair
 
 ![Trip summary](https://github.com/gcivil-nyu-org/team5-mon-fall26/wiki/images/05-seq-trip-summary.png)
+
+When both zones are selected, the summary panel opens automatically. It combines the fare range and duration for the trip with the best and worst windows for the selected day.
 
 ### 8.4 Data import (offline pipeline)
 
@@ -111,20 +115,20 @@ The web app and API run continuously. The pipeline runs in a separate batch envi
 | Risk | Mitigation |
 |---|---|
 | Schema changes across months of TLC files | Standardize column names in the pipeline before aggregating |
-| Outlier fares and durations skew results | Cleaning rules in the pipeline and percentile-based fare ranges |
+| Outlier fares and durations skew results | Cleaning rules in the pipeline before min/avg/max are calculated |
 | Map feels slow | Precomputed aggregates, indexed by zone, day, and hour |
-| Sparse data in some zones and hours | Show a clear "not enough trips" message instead of a misleading number |
+| Sparse data in some zones and hours | Set a minimum trip count and show "Not enough data" instead of a misleading number |
 
 ## 11. How this design maps to the user stories
 
 | Story | Components involved |
 |---|---|
-| US1: View Taxi Demand Map | Zone map, Zone service, `zone` |
-| US2: Select Trip Zones | Zone map, Route service, `zone` |
+| US1: View Taxi Demand Map | Zone map, Zone service `/api/zones`, `zone`, `zone_hour_stats` |
+| US2: Select Trip Zones | Zone map and client state (pickup and optional destination); no extra endpoint |
 | US3: View Demand Heatmap | Heatmap panel, Stats service `/heatmap`, `zone_hour_stats` |
-| US4: Filter by Time | Day and hour filters, Stats service `/fares`, `zone_hour_stats` |
-| US5: View Fare Range | Fare panel, Stats service `/fares`, `zone_hour_stats` |
-| US6: View Trip Duration | Heatmap and duration panel, Stats service `/heatmap`, `zone_hour_stats` |
-| US7: Find Best and Worst Travel Times | Trip summary, Stats service `/windows`, `zone_hour_stats` |
-| US8: View Trip Summary | Trip summary, Route service `/api/routes`, `route_hour_stats` |
+| US4: Filter by Time | Day and hour filters, which re-call `/api/zones` and `/api/routes` |
+| US5: View Fare Range | Fare panel, Route service `/api/routes`, `route_hour_stats` or `zone_hour_stats` |
+| US6: View Trip Duration | Duration panel, Route service `/api/routes` (same response as the fare range) |
+| US7: Find Best and Worst Travel Times | Route service `/api/routes/windows`, `route_hour_stats` |
+| US8: View Trip Summary | Summary panel combining `/api/routes` and `/api/routes/windows` |
 | US9: Use Without an Account | No sign-in anywhere in this epic: every endpoint above is public and read-only |
