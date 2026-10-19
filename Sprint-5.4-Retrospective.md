@@ -2,7 +2,7 @@
 
 **Sprint goal:** Start coding: working app, real data, first map features.
 
-**Outcome:** The Django application is scaffolded and the data pipeline works end to end. It loads real NYC TLC trip data (March to May 2026) into PostgreSQL: **265 zones, 37,949 zone-by-hour cells and 1,306,474 route-by-hour cells**, after cleaning out about 5.3% of invalid records. **US1 (demand map), US2 (select trip zones), US3 (demand heatmap) and US4 (time filters) are merged into `develop`.** The demo runs from a local instance, so under the course rule the sprint goal is only partly met.
+**Outcome:** The Django application is scaffolded and the data pipeline works end to end. It loads real NYC TLC trip data (March to May 2026) into PostgreSQL: **265 zones, 37,949 zone-by-hour cells and 1,306,474 route-by-hour cells**, after cleaning out about 5.3% of invalid records. **US1 (demand map), US2 (select trip zones) and US4 (time filters) are merged into `develop`.** The demo runs from a local instance, so under the course rule the sprint goal is only partly met.
 
 ## What went well, keep doing
 
