@@ -43,9 +43,8 @@
 </td>
 <td valign="top">
 <ul>
-<li><b>Turn on HTTPS</b> for the Integration and Production sites, now that sign-in is live.</li>
+<li><b>Potentially turn on HTTPS</b> for the Integration and Production sites, now that sign-in is live.</li>
 <li><b>Give Integration its own database,</b> separate from Production.</li>
-<li><b>Confirm the surge rule</b> (fare per mile at least 1.25 times the zone's typical hour) with the Product Owner, and check how many hours it marks on the real data.</li>
 </ul>
 </td>
 </tr>
