@@ -42,7 +42,7 @@
 </td>
 <td valign="top">
 <ul>
-<li><b>Epic 5, Admin & Data Management:</b> review flagged fare reports, posts and messages, and suspend accounts that break the rules.</li>
+<li><b>Epic 5, Admin & Data Management (US39–US48, 23 points):</b> staff-only admin access, import history, editable cleaning rules, zone names and adjacency, reviewing held fare reports, moderating reported posts and messages, suspending or restricting accounts, and a data-quality dashboard. After US39, the data stories (US40–US43) and the moderation stories (US44–US47) can be built in parallel.</li>
 <li><b>Fix the bugs found at the testing party.</b></li>
 <li><b>Give Integration its own database</b>, and potentially turn on HTTPS (carried over from Sprint 7).</li>
 </ul>
