@@ -38,10 +38,10 @@
 </td>
 <td valign="top">
 <ul>
-<li>Merge the release pull request to main, release Epic 5 to Production, and check that the Epic 5 issues are closed.</li>
-<li>PO to confirm the features still allowed while an account is restricted (including reporting posts or messages).</li>
+<li>Fix the 13 testing-party issues from the triage plan (17 points), split by area across all five of us; merge #126 and #125 first.</li>
+<li>Reply to and close the 9 issues that need no code fix, after checking #144 (change password) on Production.</li>
+<li>PO to answer the open questions: Uber/Lyft quote checks (#140), the phone check (#150), the post limit (#135) and restricted accounts (US47).</li>
 <li>Give Integration its own database, and potentially turn on HTTPS (carried over from Sprint 7).</li>
-<li>Plan the next epic's stories and their dependency order.</li>
 </ul>
 </td>
 </tr>
